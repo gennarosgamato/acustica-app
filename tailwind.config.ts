@@ -12,7 +12,7 @@ const config: Config = {
           300: "#d8cbb6",
           400: "#c2b096",
           500: "#a89477",
-          600: "#8a7a5f",
+          600: "#7a6c55", // ≥4.5:1 su bianco e feltro-50 (WCAG AA per testo normale)
           700: "#6f624d",
           800: "#57503f",
           900: "#3e3a30",

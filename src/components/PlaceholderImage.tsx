@@ -18,7 +18,7 @@ export default function PlaceholderImage({
           <path d="M6 34 L18 24 L28 32 L36 26 L44 32" fill="none" stroke="#5f7f50" strokeWidth="2" />
         </svg>
         <span className="text-sm font-medium text-salvia-800">{label}</span>
-        <span className="text-xs text-salvia-600">Foto reale da sostituire — niente foto stock</span>
+        <span className="text-xs text-salvia-700">Foto reale da sostituire — niente foto stock</span>
       </div>
       <figcaption className="sr-only">{label} — foto reale da sostituire</figcaption>
     </figure>

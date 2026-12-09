@@ -7,7 +7,7 @@ export default async function Footer() {
     <footer className="mt-16 bg-salvia-900 text-feltro-100">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-3">
         <div>
-          <Logo />
+          <Logo onDark />
           <p className="mt-4 text-sm text-feltro-200">
             Miglioriamo il comfort acustico di ristoranti, bar, uffici e hotel: misuriamo, progettiamo, installiamo e verifichiamo.
           </p>
