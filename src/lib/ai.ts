@@ -41,13 +41,16 @@ async function callAnthropic(prompt: string): Promise<string> {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "claude-sonnet-4-20250514",
+      model: "claude-sonnet-5-5",
       max_tokens: 4000,
       system: "Sei un copywriter italiano esperto di acustica ambientale per ristoranti, bar, uffici e hotel. Scrivi in italiano, tono diretto e semplice.",
       messages: [{ role: "user", content: prompt }],
     }),
   });
-  if (!res.ok) throw new Error(`Anthropic: ${res.status}`);
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => "")).slice(0, 300);
+    throw new Error(`Anthropic: ${res.status}${detail ? ` — ${detail}` : ""}`);
+  }
   const json = await res.json();
   return json.content?.map((b: { text?: string }) => b.text ?? "").join("") ?? "";
 }
