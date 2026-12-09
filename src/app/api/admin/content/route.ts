@@ -39,6 +39,13 @@ export async function POST(req: NextRequest) {
       { status: 503 }
     );
   }
+  // Le pagine non hanno un campo `body` nello schema: il testo libero
+  // diventa sezioni content [{type:"text", text:"..."}] (stessa conversione
+  // del form; qui copre anche chi chiama l'API direttamente).
+  if (entity === "page" && typeof data.body === "string" && data.body.trim()) {
+    data.content = [{ type: "text", text: data.body }];
+    delete data.body;
+  }
   try {
     const model = (
       prisma as unknown as Record<
