@@ -214,6 +214,16 @@ export async function getSite(): Promise<SiteSettings> {
 
 // --- Pagine create nel CMS (per l'elenco nel pannello) ---
 
+export type CmsPage = {
+  slug: string;
+  title: string;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  // Sezioni componibili: [{type:"text", text:"..."}] (vedi src/app/[slug]/page.tsx).
+  content: unknown;
+  published: boolean;
+};
+
 export async function getPages(): Promise<{ slug: string; title: string; published: boolean }[]> {
   const prisma = getPrisma();
   if (prisma) {
@@ -225,4 +235,25 @@ export async function getPages(): Promise<{ slug: string; title: string; publish
     }
   }
   return [];
+}
+
+// Pagina CMS pubblicata per slug (per la rotta pubblica /[slug]).
+// Restituisce null se non esiste, se è una bozza o se il DB non è raggiungibile.
+export async function getPageBySlug(slug: string): Promise<CmsPage | null> {
+  const prisma = getPrisma();
+  if (!prisma) return null;
+  try {
+    const p = await prisma.page.findUnique({ where: { slug } });
+    if (!p || !p.published) return null;
+    return {
+      slug: p.slug,
+      title: p.title,
+      seoTitle: p.seoTitle,
+      seoDescription: p.seoDescription,
+      content: p.content,
+      published: p.published,
+    };
+  } catch {
+    return null;
+  }
 }

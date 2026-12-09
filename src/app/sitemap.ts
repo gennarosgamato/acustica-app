@@ -1,16 +1,17 @@
 import type { MetadataRoute } from "next";
 import { SOLUTIONS, SECTORS } from "@/lib/data";
-import { getWorks, getPosts, getZones, getSite } from "@/lib/content";
+import { getWorks, getPosts, getZones, getSite, getPages } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  const [site, works, posts, zones] = await Promise.all([
+  const [site, works, posts, zones, cmsPages] = await Promise.all([
     getSite(),
     getWorks(),
     getPosts(),
     getZones(),
+    getPages(),
   ]);
   const staticPages = [
     "",
@@ -38,5 +39,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const w of works) urls.push({ url: `${site.url}/lavori/${w.slug}`, lastModified: now, changeFrequency: "monthly", priority: 0.7 });
   for (const p of posts) urls.push({ url: `${site.url}/blog/${p.slug}`, lastModified: new Date(p.date), changeFrequency: "monthly", priority: 0.7 });
   for (const z of zones) urls.push({ url: `${site.url}/zone/${z.slug}`, lastModified: now, changeFrequency: "monthly", priority: 0.8 });
+  // Pagine create nel CMS, solo quelle pubblicate e solo se lo slug non
+  // coincide con una rotta statica già elencata sopra.
+  const staticPaths = new Set(staticPages);
+  for (const p of cmsPages) {
+    if (!p.published || staticPaths.has(`/${p.slug}`)) continue;
+    urls.push({ url: `${site.url}/${p.slug}`, lastModified: now, changeFrequency: "monthly", priority: 0.7 });
+  }
   return urls;
 }

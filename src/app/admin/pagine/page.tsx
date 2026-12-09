@@ -43,17 +43,22 @@ export default async function PaginePage() {
       ) : (
         <ul className="mt-3 space-y-2">
           {dbPages.map((p) => (
-            <li key={p.slug} className="rounded-xl border border-feltro-200 bg-white px-4 py-3">
-              <strong>{p.title}</strong>
-              <span className="block text-sm text-feltro-600">/{p.slug} · {p.published ? "pubblicata" : "bozza"}</span>
+            <li key={p.slug} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-feltro-200 bg-white px-4 py-3">
+              <span>
+                <strong>{p.title}</strong>
+                <span className="block text-sm text-feltro-600">/{p.slug} · {p.published ? "pubblicata" : "bozza"}</span>
+              </span>
+              {p.published && (
+                <a className="text-sm font-semibold text-salvia-700 underline" href={`/${p.slug}`} target="_blank" rel="noreferrer">Vedi la pagina ↗</a>
+              )}
             </li>
           ))}
         </ul>
       )}
       <p className="mt-2 text-sm text-feltro-700">
-        Nota: le pagine create qui vivono nel database con il loro contenuto, ma le pagine fisse del sito
-        (Home, Metodo, Lavori, Blog…) hanno il loro layout: per ora una pagina CMS appare in questo elenco
-        e nello storico versioni, non come nuova pagina pubblica.
+        Le pagine create qui sono pubbliche al loro indirizzo (es. /nome-pagina) appena salvate:
+        scrivi il testo nel campo “Testo della pagina” del form qui sotto. Le pagine fisse del sito
+        (Home, Metodo, Lavori, Blog…) restano quelle con il loro layout.
       </p>
       <h2 className="mt-8 font-display text-xl font-bold text-salvia-900">Crea o modifica una pagina</h2>
       <div className="mt-3 max-w-2xl">

@@ -89,3 +89,36 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: `Salvataggio non riuscito: ${(e as Error).message}` }, { status: 500 });
   }
 }
+
+// Eliminazione di un contenuto del CMS (per slug o id). Le impostazioni
+// aziendali non si possono eliminare (riga unica). Le Revision collegate
+// vengono rimosse insieme all'entità.
+export async function DELETE(req: NextRequest) {
+  const session = await getSession();
+  if (!session || session.role === "COMMERCIALE") {
+    return NextResponse.json({ error: "Accesso negato." }, { status: 403 });
+  }
+  const { entity, id, slug } = (await req.json().catch(() => ({}))) as {
+    entity?: string;
+    id?: string;
+    slug?: string;
+  };
+  if (!entity || !ENTITIES[entity] || entity === "settings" || (!id && !slug)) {
+    return NextResponse.json({ error: "Entità o identificativo mancanti." }, { status: 400 });
+  }
+  const prisma = getPrisma();
+  if (!prisma) {
+    return NextResponse.json({ error: "Database non configurato." }, { status: 503 });
+  }
+  try {
+    const model = (
+      prisma as unknown as Record<string, { delete: (args: unknown) => Promise<unknown> }>
+    )[ENTITIES[entity]];
+    const where = id ? { id } : { slug };
+    const deleted = (await model.delete({ where })) as { id: string };
+    await prisma.revision.deleteMany({ where: { entityId: deleted.id } });
+    return NextResponse.json({ ok: true, deleted });
+  } catch (e) {
+    return NextResponse.json({ error: `Eliminazione non riuscita: ${(e as Error).message}` }, { status: 500 });
+  }
+}

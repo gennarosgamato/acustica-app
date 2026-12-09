@@ -6,10 +6,21 @@ import { useRouter } from "next/navigation";
 // Solo pagine, landing e articoli hanno uno storico versioni (tabella Revision).
 const VERSIONED = ["page", "landing", "post"];
 
-const FIELDS: Record<string, { name: string; label: string; textarea?: boolean }[]> = {
+type Field = {
+  name: string;
+  label: string;
+  textarea?: boolean;
+  select?: boolean;
+  options?: { value: string; label: string }[];
+};
+
+const FIELDS: Record<string, Field[]> = {
   page: [
     { name: "slug", label: "Slug (es. chi-siamo)" },
     { name: "title", label: "Titolo" },
+    // Testo libero della pagina: in invio viene convertito in sezioni
+    // content [{type:"text", text:"..."}] e reso dalla rotta /[slug].
+    { name: "body", label: "Testo della pagina (un paragrafo per riga vuota)", textarea: true },
     { name: "seoTitle", label: "Titolo SEO" },
     { name: "seoDescription", label: "Descrizione SEO", textarea: true },
   ],
@@ -25,6 +36,20 @@ const FIELDS: Record<string, { name: string; label: string; textarea?: boolean }
     { name: "excerpt", label: "Estratto", textarea: true },
     { name: "body", label: "Testo dell'articolo", textarea: true },
     { name: "seoTitle", label: "Titolo SEO" },
+    // "Non cambiare" è il valore predefinito ed è vuoto: il campo non viene
+    // inviato, così una modifica a un articolo già pubblicato non lo rimette
+    // in bozza per sbaglio. Un articolo nuovo senza stato nasce BOZZA
+    // (default dello schema) finché non si sceglie "Pubblicato".
+    {
+      name: "status",
+      label: "Stato",
+      select: true,
+      options: [
+        { value: "", label: "Non cambiare (lascia lo stato attuale)" },
+        { value: "BOZZA", label: "Bozza — visibile solo nel pannello" },
+        { value: "PUBBLICATO", label: "Pubblicato — visibile nel blog" },
+      ],
+    },
   ],
   work: [
     { name: "slug", label: "Slug" },
@@ -85,6 +110,13 @@ export default function ContentForm({ entity }: { entity: string }) {
         return;
       }
     }
+    if (entity === "page" && typeof data.body === "string" && data.body.trim()) {
+      // Formato del campo content delle Page (documentato anche in
+      // src/app/[slug]/page.tsx): sezioni [{type:"text", text:"..."}].
+      // Se il campo è vuoto non viene toccato il contenuto esistente.
+      data.content = [{ type: "text", text: data.body }];
+      delete data.body;
+    }
     if (entity === "work") {
       if (data.beforeRt) data.beforeRt = Number(data.beforeRt);
       if (data.afterRt) data.afterRt = Number(data.afterRt);
@@ -108,7 +140,18 @@ export default function ContentForm({ entity }: { entity: string }) {
   return (
     <form onSubmit={onSubmit} className="space-y-3 rounded-xl border border-feltro-200 bg-white p-5">
       {fields.map((f) =>
-        f.textarea ? (
+        f.select ? (
+          <label key={f.name} className="block">
+            <span className="mb-1 block text-sm font-medium">{f.label}</span>
+            <select name={f.name} defaultValue="" className="w-full rounded-lg border border-feltro-300 bg-white px-3 py-2">
+              {(f.options ?? []).map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : f.textarea ? (
           <label key={f.name} className="block">
             <span className="mb-1 block text-sm font-medium">{f.label}</span>
             <textarea name={f.name} rows={3} className="w-full rounded-lg border border-feltro-300 px-3 py-2" />
