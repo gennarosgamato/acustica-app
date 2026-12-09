@@ -23,7 +23,9 @@ export default async function LavoriAdmin() {
             <span className="block text-sm text-feltro-600">
               Riverbero: {typeof w.beforeRt === "number" ? `${w.beforeRt.toFixed(1)} s` : "—"} → {typeof w.afterRt === "number" ? `${w.afterRt.toFixed(1)} s` : "—"} · {w.city}
             </span>
-            <a className="text-sm font-semibold text-salvia-700 underline" href={`/lavori/${w.slug}`} target="_blank" rel="noreferrer">Vedi la pagina ↗</a>
+            <a className="text-sm font-semibold text-salvia-700 underline" href={`/lavori/${w.slug}`} target="_blank" rel="noreferrer">
+              {w.published === false ? "Anteprima ↗" : "Vedi la pagina ↗"}
+            </a>
           </li>
         ))}
       </ul>

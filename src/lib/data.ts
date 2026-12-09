@@ -143,6 +143,8 @@ export type Work = {
   summary: string;
   body: string;
   example: boolean;
+  // Presente solo per i lavori letti dal DB: false = bozza (anteprima).
+  published?: boolean;
 };
 
 export const WORKS: Work[] = [

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getSession } from "@/lib/auth";
 import { getPost, getPosts } from "@/lib/content";
 import { pageMeta, breadcrumbJsonLd } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 import CtaRilievo from "@/components/CtaRilievo";
+import PreviewBanner from "@/components/PreviewBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -13,17 +15,23 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const p = await getPost((await params).slug);
+  const session = await getSession();
+  const p = await getPost((await params).slug, !!session);
   if (!p) return {};
-  return pageMeta({ title: p.seoTitle, description: p.seoDescription, path: `/blog/${p.slug}` });
+  const meta = pageMeta({ title: p.seoTitle, description: p.seoDescription, path: `/blog/${p.slug}` });
+  // Le bozze in anteprima non devono finire su Google.
+  if (p.status && p.status !== "PUBBLICATO") return { ...meta, robots: { index: false, follow: false } };
+  return meta;
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
-  const p = await getPost((await params).slug);
+  const session = await getSession();
+  const p = await getPost((await params).slug, !!session);
   if (!p) notFound();
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "" }, { name: "Blog", path: "/blog" }, { name: p.title, path: `/blog/${p.slug}` }])} />
+      {p.status && p.status !== "PUBBLICATO" && <PreviewBanner kind="articolo" />}
       <JsonLd data={{
         "@type": "Article",
         headline: p.title,

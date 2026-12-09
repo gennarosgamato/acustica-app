@@ -82,7 +82,12 @@ prisma/             schema.prisma, seed.ts
 - **Dashboard**: richieste nuove, articoli, lavori, promemoria.
 - **Pagine e landing**: modifica testi, foto, sezioni e dati SEO; crea landing
   componendo sezioni (hero, vantaggi, metodo, prima/dopo, galleria, recensioni,
-  offerta, FAQ, form). Ogni salvataggio crea una versione (tabella `Revision`).
+  offerta, FAQ, form) dal compositore del pannello, senza scrivere JSON.
+  Le landing pubblicate sono visibili a /landing/nome-landing e in sitemap.
+  Ogni salvataggio crea una versione (tabella `Revision`).
+- **Anteprima**: pagine, landing, articoli e lavori si salvano come bozza e si
+  vedono in anteprima solo da chi è collegato al pannello (banner "Anteprima");
+  senza login le bozze restano invisibili e non finiscono su Google.
 - **Blog**: articoli, categorie, autori, bozze e pubblicazione programmata
   (`status` + `publishAt`).
 - **Lavori**: casi con foto e misure prima/dopo (tempo di riverbero in secondi).

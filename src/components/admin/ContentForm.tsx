@@ -23,12 +23,20 @@ const FIELDS: Record<string, Field[]> = {
     { name: "body", label: "Testo della pagina (un paragrafo per riga vuota)", textarea: true },
     { name: "seoTitle", label: "Titolo SEO" },
     { name: "seoDescription", label: "Descrizione SEO", textarea: true },
-  ],
-  landing: [
-    { name: "slug", label: "Slug (es. offerta-catania)" },
-    { name: "title", label: "Titolo" },
-    { name: "seoDescription", label: "Descrizione SEO", textarea: true },
-    { name: "sections", label: "Sezioni JSON (es. [{\"type\":\"hero\"},{\"type\":\"form\"}])", textarea: true },
+    // "Non cambiare" è il valore predefinito ed è vuoto: il campo non viene
+    // inviato, così una modifica a una pagina già pubblicata non la rimette
+    // in bozza per sbaglio. Una pagina nuova senza stato nasce pubblicata
+    // (default dello schema): scegli "Bozza" per vederla prima in anteprima.
+    {
+      name: "published",
+      label: "Stato",
+      select: true,
+      options: [
+        { value: "", label: "Non cambiare (lascia lo stato attuale)" },
+        { value: "true", label: "Pubblicata — visibile nel sito" },
+        { value: "false", label: "Bozza — solo anteprima dal pannello" },
+      ],
+    },
   ],
   post: [
     { name: "slug", label: "Slug" },
@@ -101,21 +109,16 @@ export default function ContentForm({ entity }: { entity: string }) {
       const v = form.get(f.name);
       if (v !== null && v !== "") data[f.name] = v;
     }
-    if (entity === "landing" && typeof data.sections === "string") {
-      try {
-        data.sections = JSON.parse(data.sections as string);
-      } catch {
-        setMsg("Sezioni JSON non valide.");
-        setBusy(false);
-        return;
-      }
-    }
     if (entity === "page" && typeof data.body === "string" && data.body.trim()) {
       // Formato del campo content delle Page (documentato anche in
       // src/app/[slug]/page.tsx): sezioni [{type:"text", text:"..."}].
       // Se il campo è vuoto non viene toccato il contenuto esistente.
       data.content = [{ type: "text", text: data.body }];
       delete data.body;
+    }
+    // Le select inviano stringhe: "true"/"false" diventano booleani.
+    if (typeof data.published === "string") {
+      data.published = data.published === "true";
     }
     if (entity === "work") {
       if (data.beforeRt) data.beforeRt = Number(data.beforeRt);

@@ -12,10 +12,12 @@
 // Sezioni di altro tipo con un campo text vengono rese come paragrafi.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getSession } from "@/lib/auth";
 import { getPageBySlug, type CmsPage } from "@/lib/content";
 import { pageMeta, breadcrumbJsonLd } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 import CtaRilievo from "@/components/CtaRilievo";
+import PreviewBanner from "@/components/PreviewBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -44,13 +46,17 @@ function paragraphs(text: string): string[] {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const p = await getPageBySlug((await params).slug);
+  const session = await getSession();
+  const p = await getPageBySlug((await params).slug, !!session);
   if (!p) return {};
-  return pageMeta({
+  const meta = pageMeta({
     title: p.seoTitle ?? `${p.title} | Alessio Acustica`,
     description: p.seoDescription ?? "",
     path: `/${p.slug}`,
   });
+  // Le bozze in anteprima non devono finire su Google.
+  if (!p.published) return { ...meta, robots: { index: false, follow: false } };
+  return meta;
 }
 
 function renderSection(s: Section, i: number) {
@@ -81,12 +87,14 @@ function renderSection(s: Section, i: number) {
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const slug = (await params).slug;
-  const p: CmsPage | null = await getPageBySlug(slug);
+  const session = await getSession();
+  const p: CmsPage | null = await getPageBySlug(slug, !!session);
   if (!p) notFound();
   const sections = sectionsFrom(p.content);
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "" }, { name: p.title, path: `/${p.slug}` }])} />
+      {!p.published && <PreviewBanner kind="pagina" />}
       <article className="max-w-3xl">
         <h1 className="font-display text-4xl font-bold text-salvia-900">{p.title}</h1>
         {sections.length === 0 ? (

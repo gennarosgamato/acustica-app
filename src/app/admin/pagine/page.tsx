@@ -1,6 +1,7 @@
 import { requireSession } from "@/lib/admin-guard";
-import { getPages } from "@/lib/content";
+import { getPages, getLandings } from "@/lib/content";
 import ContentForm from "@/components/admin/ContentForm";
+import LandingAdmin from "@/components/admin/LandingAdmin";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ const PAGES = [
 export default async function PaginePage() {
   await requireSession(["AMMINISTRATORE", "REDATTORE"]);
   const dbPages = await getPages();
+  const landings = await getLandings();
   return (
     <div>
       <h1 className="font-display text-3xl font-bold text-salvia-900">Pagine e landing</h1>
@@ -48,26 +50,30 @@ export default async function PaginePage() {
                 <strong>{p.title}</strong>
                 <span className="block text-sm text-feltro-600">/{p.slug} · {p.published ? "pubblicata" : "bozza"}</span>
               </span>
-              {p.published && (
-                <a className="text-sm font-semibold text-salvia-700 underline" href={`/${p.slug}`} target="_blank" rel="noreferrer">Vedi la pagina ↗</a>
-              )}
+              <a className="text-sm font-semibold text-salvia-700 underline" href={`/${p.slug}`} target="_blank" rel="noreferrer">
+                {p.published ? "Vedi la pagina ↗" : "Anteprima ↗"}
+              </a>
             </li>
           ))}
         </ul>
       )}
       <p className="mt-2 text-sm text-feltro-700">
-        Le pagine create qui sono pubbliche al loro indirizzo (es. /nome-pagina) appena salvate:
-        scrivi il testo nel campo “Testo della pagina” del form qui sotto. Le pagine fisse del sito
-        (Home, Metodo, Lavori, Blog…) restano quelle con il loro layout.
+        Le pagine pubblicate sono pubbliche al loro indirizzo (es. /nome-pagina). Per l&apos;anteprima: salva la pagina come
+        Bozza con il campo “Stato” del form qui sotto, aprila con “Anteprima ↗” e poi ripubblicala scegliendo “Pubblicata”.
+        Le pagine fisse del sito (Home, Metodo, Lavori, Blog…) restano quelle con il loro layout.
       </p>
       <h2 className="mt-8 font-display text-xl font-bold text-salvia-900">Crea o modifica una pagina</h2>
       <div className="mt-3 max-w-2xl">
         <ContentForm entity="page" />
       </div>
-      <h2 className="mt-8 font-display text-xl font-bold text-salvia-900">Crea una landing</h2>
-      <p className="mt-2 text-sm text-feltro-700">Le sezioni si compongono in JSON, una per riga: hero, vantaggi, metodo, prima-dopo, galleria, recensioni, offerta, FAQ, form.</p>
-      <div className="mt-3 max-w-2xl">
-        <ContentForm entity="landing" />
+      <h2 className="mt-8 font-display text-xl font-bold text-salvia-900">Landing create nel CMS ({landings.length})</h2>
+      <p className="mt-2 max-w-2xl text-sm text-feltro-700">
+        Le landing si compongono con il compositore: scegli le sezioni, compilale e riordinale.
+        Una landing non pubblicata (bozza) si vede solo con “Anteprima ↗” da chi è collegato al pannello;
+        una volta pubblicata è aperta a tutti a /landing/nome-landing ed entra nella sitemap.
+      </p>
+      <div className="mt-3">
+        <LandingAdmin landings={landings} />
       </div>
     </div>
   );

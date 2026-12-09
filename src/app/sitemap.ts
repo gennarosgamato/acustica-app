@@ -1,17 +1,18 @@
 import type { MetadataRoute } from "next";
 import { SOLUTIONS, SECTORS } from "@/lib/data";
-import { getWorks, getPosts, getZones, getSite, getPages } from "@/lib/content";
+import { getWorks, getPosts, getZones, getSite, getPages, getLandings } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  const [site, works, posts, zones, cmsPages] = await Promise.all([
+  const [site, works, posts, zones, cmsPages, landings] = await Promise.all([
     getSite(),
     getWorks(),
     getPosts(),
     getZones(),
     getPages(),
+    getLandings(),
   ]);
   const staticPages = [
     "",
@@ -45,6 +46,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const p of cmsPages) {
     if (!p.published || staticPaths.has(`/${p.slug}`)) continue;
     urls.push({ url: `${site.url}/${p.slug}`, lastModified: now, changeFrequency: "monthly", priority: 0.7 });
+  }
+  // Landing create nel CMS, solo quelle pubblicate.
+  for (const l of landings) {
+    if (!l.published) continue;
+    urls.push({ url: `${site.url}/landing/${l.slug}`, lastModified: now, changeFrequency: "monthly", priority: 0.8 });
   }
   return urls;
 }

@@ -20,7 +20,9 @@ export default async function BlogAdmin() {
         {posts.map((p) => (
           <li key={p.slug} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-feltro-200 bg-white px-4 py-3">
             <span><strong>{p.title}</strong> <span className="text-sm text-feltro-600">· {p.category} · {p.date} · {p.status ?? "PUBBLICATO"}</span></span>
-            <a className="text-sm font-semibold text-salvia-700 underline" href={`/blog/${p.slug}`} target="_blank" rel="noreferrer">Vedi ↗</a>
+            <a className="text-sm font-semibold text-salvia-700 underline" href={`/blog/${p.slug}`} target="_blank" rel="noreferrer">
+              {p.status && p.status !== "PUBBLICATO" ? "Anteprima ↗" : "Vedi ↗"}
+            </a>
           </li>
         ))}
       </ul>
