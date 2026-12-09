@@ -40,12 +40,38 @@ export async function POST(req: NextRequest) {
     );
   }
   try {
-    const model = (prisma as unknown as Record<string, { upsert: (args: unknown) => Promise<unknown> }>)[ENTITIES[entity]];
-    const saved = await model.upsert({
-      where: id ? { id } : { slug: (data.slug as string) ?? "" },
-      update: data,
-      create: { ...data },
-    });
+    const model = (
+      prisma as unknown as Record<
+        string,
+        {
+          upsert: (args: unknown) => Promise<unknown>;
+          create: (args: unknown) => Promise<unknown>;
+        }
+      >
+    )[ENTITIES[entity]];
+    // Entità con slug (page/landing/post/work/zone): upsert per id o slug.
+    // BusinessSettings: riga unica con id "default" (come da seed).
+    // FAQ e recensioni non hanno slug né id in creazione: semplice create.
+    // Prima della correzione, la creazione di FAQ/recensioni/impostazioni
+    // falliva sempre con "Unknown argument `slug`" (verificato 2026-12-09).
+    let saved: unknown;
+    if (id) {
+      saved = await model.upsert({ where: { id }, update: data, create: { ...data } });
+    } else if (typeof data.slug === "string" && data.slug) {
+      saved = await model.upsert({
+        where: { slug: data.slug },
+        update: data,
+        create: { ...data },
+      });
+    } else if (entity === "settings") {
+      saved = await model.upsert({
+        where: { id: "default" },
+        update: data,
+        create: { id: "default", ...data },
+      });
+    } else {
+      saved = await model.create({ data: { ...data } });
+    }
     // Storico versioni per pagine, landing e articoli
     if (["page", "landing", "post"].includes(entity)) {
       const savedId = (saved as { id: string }).id;
