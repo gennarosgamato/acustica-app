@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { pageMeta, breadcrumbJsonLd } from "@/lib/seo";
-import { METHOD_STEPS, REVIEWS, SOLUTIONS, SECTORS, WORKS, POSTS, SITE } from "@/lib/data";
+import { METHOD_STEPS, SOLUTIONS, SECTORS } from "@/lib/data";
+import { getWorks, getPosts, getReviews, getSite } from "@/lib/content";
 import JsonLd from "@/components/JsonLd";
 import PlaceholderImage from "@/components/PlaceholderImage";
 import LeadForm from "@/components/LeadForm";
 import CtaRilievo from "@/components/CtaRilievo";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = pageMeta({
   title: "Alessio Acustica — Comfort acustico per ristoranti, bar, uffici e hotel",
@@ -14,7 +17,15 @@ export const metadata: Metadata = pageMeta({
   path: "",
 });
 
-export default function Home() {
+export default async function Home() {
+  const [works, posts, reviews, site] = await Promise.all([
+    getWorks(),
+    getPosts(),
+    getReviews(),
+    getSite(),
+  ]);
+  const showingExampleWorks = works.length > 0 && works.every((w) => w.example);
+  const showingExampleReviews = reviews.length > 0 && reviews.every((r) => r.author.includes("esempio"));
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "" }])} />
@@ -22,7 +33,7 @@ export default function Home() {
         data={{
           "@type": "Service",
           name: "Comfort acustico per locali",
-          provider: { "@type": "Organization", name: SITE.name, url: SITE.url },
+          provider: { "@type": "Organization", name: site.name, url: site.url },
           areaServed: "Catania e provincia",
           offers: { "@type": "Offer", price: "100", priceCurrency: "EUR", description: "Rilievo fonometrico, scalato dal preventivo se si procede." },
         }}
@@ -109,16 +120,18 @@ export default function Home() {
 
       <section aria-labelledby="lavori" className="mt-14">
         <h2 id="lavori" className="font-display text-3xl font-bold text-salvia-900">Lavori realizzati</h2>
-        <p className="mt-2 text-sm text-feltro-600">Casi di esempio con misure prima/dopo — da sostituire con lavori reali.</p>
+        {showingExampleWorks && <p className="mt-2 text-sm text-feltro-600">Casi di esempio con misure prima/dopo — da sostituire con lavori reali.</p>}
         <div className="mt-6 grid gap-4 md:grid-cols-3">
-          {WORKS.map((w) => (
+          {works.slice(0, 3).map((w) => (
             <article key={w.slug} className="rounded-xl border border-feltro-200 bg-white p-5">
               <PlaceholderImage label={w.title} ratio="16/9" />
               <h3 className="mt-4 font-display text-lg font-bold text-salvia-900">{w.title}</h3>
               <p className="mt-2 text-sm text-feltro-700">{w.summary}</p>
-              <p className="mt-3 text-sm font-semibold text-salvia-800">
-                Riverbero: da {w.beforeRt.toFixed(1)} s a {w.afterRt.toFixed(1)} s
-              </p>
+              {typeof w.beforeRt === "number" && typeof w.afterRt === "number" && (
+                <p className="mt-3 text-sm font-semibold text-salvia-800">
+                  Riverbero: da {w.beforeRt.toFixed(1)} s a {w.afterRt.toFixed(1)} s
+                </p>
+              )}
               <Link href={`/lavori/${w.slug}`} className="mt-3 inline-block font-semibold text-salvia-700 underline">Vedi il caso →</Link>
             </article>
           ))}
@@ -127,13 +140,13 @@ export default function Home() {
 
       <section aria-labelledby="recensioni" className="mt-14">
         <h2 id="recensioni" className="font-display text-3xl font-bold text-salvia-900">Cosa dicono i clienti</h2>
-        <p className="mt-2 text-sm text-feltro-600">Recensioni di esempio — da sostituire con recensioni reali e verificabili.</p>
+        {showingExampleReviews && <p className="mt-2 text-sm text-feltro-600">Recensioni di esempio — da sostituire con recensioni reali e verificabili.</p>}
         <div className="mt-6 grid gap-4 md:grid-cols-3">
-          {REVIEWS.map((r) => (
+          {reviews.map((r) => (
             <figure key={r.author} className="rounded-xl border border-feltro-200 bg-white p-5">
               <blockquote className="text-feltro-700">“{r.text}”</blockquote>
               <figcaption className="mt-3 text-sm font-semibold text-salvia-800">
-                {r.author} — {"★".repeat(r.rating)}
+                {r.author}{r.business ? ` · ${r.business}` : ""} — {"★".repeat(r.rating)}
               </figcaption>
             </figure>
           ))}
@@ -145,7 +158,7 @@ export default function Home() {
       <section aria-labelledby="blog-home" className="mt-14">
         <h2 id="blog-home" className="font-display text-3xl font-bold text-salvia-900">Dal blog</h2>
         <div className="mt-6 grid gap-4 md:grid-cols-3">
-          {POSTS.map((p) => (
+          {posts.slice(0, 3).map((p) => (
             <article key={p.slug} className="rounded-xl border border-feltro-200 bg-white p-5">
               <p className="text-xs font-semibold uppercase tracking-widest text-salvia-600">{p.category}</p>
               <h3 className="mt-2 font-display text-lg font-bold text-salvia-900">{p.title}</h3>

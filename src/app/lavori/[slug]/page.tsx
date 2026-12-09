@@ -1,29 +1,36 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getWork, WORKS } from "@/lib/data";
+import { getWork, getWorks } from "@/lib/content";
 import { pageMeta, breadcrumbJsonLd } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 import CtaRilievo from "@/components/CtaRilievo";
 import PlaceholderImage from "@/components/PlaceholderImage";
 
-export function generateStaticParams() {
-  return WORKS.map((w) => ({ slug: w.slug }));
+export const dynamic = "force-dynamic";
+
+export async function generateStaticParams() {
+  const works = await getWorks();
+  return works.map((w) => ({ slug: w.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const w = getWork((await params).slug);
+  const w = await getWork((await params).slug);
   if (!w) return {};
   return pageMeta({
     title: `${w.title} | Alessio Acustica`,
-    description: `${w.summary} Riverbero da ${w.beforeRt} a ${w.afterRt} secondi.`,
+    description: `${w.summary} Riverbero da ${w.beforeRt ?? "—"} a ${w.afterRt ?? "—"} secondi.`,
     path: `/lavori/${w.slug}`,
   });
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
-  const w = getWork((await params).slug);
+  const w = await getWork((await params).slug);
   if (!w) notFound();
-  const riduzione = Math.round((1 - w.afterRt / w.beforeRt) * 100);
+  const riduzione =
+    typeof w.beforeRt === "number" && w.beforeRt > 0 && typeof w.afterRt === "number"
+      ? Math.round((1 - w.afterRt / w.beforeRt) * 100)
+      : null;
+  const fmt = (v: number | null | undefined) => (typeof v === "number" ? `${v.toFixed(1)} s` : "—");
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "" }, { name: "Lavori", path: "/lavori" }, { name: w.title, path: `/lavori/${w.slug}` }])} />
@@ -37,8 +44,13 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         <table className="w-full border-collapse text-left">
           <thead><tr><th className="border-b p-2">Misura</th><th className="border-b p-2">Prima</th><th className="border-b p-2">Dopo</th></tr></thead>
           <tbody>
-            <tr><td className="border-b p-2">Tempo di riverbero</td><td className="border-b p-2">{w.beforeRt.toFixed(1)} s</td><td className="border-b p-2">{w.afterRt.toFixed(1)} s</td></tr>
-            <tr><td className="border-b p-2">Riduzione</td><td className="border-b p-2" colSpan={2}>−{riduzione}%</td></tr>
+            <tr><td className="border-b p-2">Tempo di riverbero</td><td className="border-b p-2">{fmt(w.beforeRt)}</td><td className="border-b p-2">{fmt(w.afterRt)}</td></tr>
+            {(w.beforeDb != null || w.afterDb != null) && (
+              <tr><td className="border-b p-2">Livello sonoro</td><td className="border-b p-2">{fmt(w.beforeDb)}</td><td className="border-b p-2">{fmt(w.afterDb)}</td></tr>
+            )}
+            {riduzione !== null && (
+              <tr><td className="border-b p-2">Riduzione</td><td className="border-b p-2" colSpan={2}>−{riduzione}%</td></tr>
+            )}
           </tbody>
         </table>
       </article>

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { SITE } from "@/lib/data";
+import { getSite } from "@/lib/content";
 import { pageMeta, breadcrumbJsonLd } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 import LeadForm from "@/components/LeadForm";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = pageMeta({
   title: "Contatti e preventivo | Alessio Acustica",
@@ -10,7 +12,8 @@ export const metadata: Metadata = pageMeta({
   path: "/contatti",
 });
 
-export default function Page() {
+export default async function Page() {
+  const site = await getSite();
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "" }, { name: "Contatti", path: "/contatti" }])} />
@@ -22,15 +25,15 @@ export default function Page() {
         <div className="space-y-4">
           <address className="rounded-xl border border-feltro-200 bg-white p-5 not-italic">
             <p className="font-semibold text-salvia-900">Telefono</p>
-            <p><a className="text-salvia-700 underline" href={`tel:${SITE.phone.replace(/\s/g, "")}`}>{SITE.phone}</a></p>
+            <p><a className="text-salvia-700 underline" href={`tel:${site.phone.replace(/\s/g, "")}`}>{site.phone}</a></p>
             <p className="mt-3 font-semibold text-salvia-900">WhatsApp</p>
-            <p><a className="text-salvia-700 underline" href={`https://wa.me/${SITE.whatsapp}`}>Scrivici su WhatsApp</a></p>
+            <p><a className="text-salvia-700 underline" href={`https://wa.me/${site.whatsapp}`}>Scrivici su WhatsApp</a></p>
             <p className="mt-3 font-semibold text-salvia-900">Email</p>
-            <p><a className="text-salvia-700 underline" href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+            <p><a className="text-salvia-700 underline" href={`mailto:${site.email}`}>{site.email}</a></p>
             <p className="mt-3 font-semibold text-salvia-900">Orari</p>
-            <p>{SITE.hours}</p>
+            <p>{site.hours}</p>
             <p className="mt-3 font-semibold text-salvia-900">Zona servita</p>
-            <p>{SITE.address}</p>
+            <p>{site.address}</p>
           </address>
         </div>
         <LeadForm sourcePage="contatti" />

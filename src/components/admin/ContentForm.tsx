@@ -1,6 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+// Solo pagine, landing e articoli hanno uno storico versioni (tabella Revision).
+const VERSIONED = ["page", "landing", "post"];
 
 const FIELDS: Record<string, { name: string; label: string; textarea?: boolean }[]> = {
   page: [
@@ -59,6 +63,7 @@ const FIELDS: Record<string, { name: string; label: string; textarea?: boolean }
 export default function ContentForm({ entity }: { entity: string }) {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const router = useRouter();
   const fields = FIELDS[entity] ?? FIELDS.page;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -90,7 +95,13 @@ export default function ContentForm({ entity }: { entity: string }) {
       body: JSON.stringify({ entity, data }),
     });
     const j = await res.json().catch(() => ({}));
-    setMsg(res.ok ? "Salvato. Versione registrata nello storico." : (j.error ?? "Salvataggio non riuscito."));
+    if (res.ok) {
+      setMsg(VERSIONED.includes(entity) ? "Salvato. Versione registrata nello storico." : "Salvato.");
+      // Aggiorna la lista nella pagina senza ricaricare a mano.
+      router.refresh();
+    } else {
+      setMsg(j.error ?? "Salvataggio non riuscito.");
+    }
     setBusy(false);
   }
 
@@ -111,7 +122,7 @@ export default function ContentForm({ entity }: { entity: string }) {
       )}
       {msg && <p className="text-sm text-salvia-800" role="status">{msg}</p>}
       <button type="submit" disabled={busy} className="rounded-lg bg-salvia-700 px-5 py-2.5 font-semibold text-white hover:bg-salvia-800 disabled:opacity-60">
-        {busy ? "Salvataggio…" : "Salva (crea una versione)"}
+        {busy ? "Salvataggio…" : VERSIONED.includes(entity) ? "Salva (crea una versione)" : "Salva"}
       </button>
     </form>
   );

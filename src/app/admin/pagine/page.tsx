@@ -1,4 +1,5 @@
 import { requireSession } from "@/lib/admin-guard";
+import { getPages } from "@/lib/content";
 import ContentForm from "@/components/admin/ContentForm";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ const PAGES = [
 
 export default async function PaginePage() {
   await requireSession(["AMMINISTRATORE", "REDATTORE"]);
+  const dbPages = await getPages();
   return (
     <div>
       <h1 className="font-display text-3xl font-bold text-salvia-900">Pagine e landing</h1>
@@ -35,6 +37,24 @@ export default async function PaginePage() {
           </li>
         ))}
       </ul>
+      <h2 className="mt-8 font-display text-xl font-bold text-salvia-900">Pagine create nel CMS ({dbPages.length})</h2>
+      {dbPages.length === 0 ? (
+        <p className="mt-2 text-sm text-feltro-700">Nessuna pagina creata dal pannello: i contenuti qui sotto sono quelli salvati nel database.</p>
+      ) : (
+        <ul className="mt-3 space-y-2">
+          {dbPages.map((p) => (
+            <li key={p.slug} className="rounded-xl border border-feltro-200 bg-white px-4 py-3">
+              <strong>{p.title}</strong>
+              <span className="block text-sm text-feltro-600">/{p.slug} · {p.published ? "pubblicata" : "bozza"}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2 text-sm text-feltro-700">
+        Nota: le pagine create qui vivono nel database con il loro contenuto, ma le pagine fisse del sito
+        (Home, Metodo, Lavori, Blog…) hanno il loro layout: per ora una pagina CMS appare in questo elenco
+        e nello storico versioni, non come nuova pagina pubblica.
+      </p>
       <h2 className="mt-8 font-display text-xl font-bold text-salvia-900">Crea o modifica una pagina</h2>
       <div className="mt-3 max-w-2xl">
         <ContentForm entity="page" />

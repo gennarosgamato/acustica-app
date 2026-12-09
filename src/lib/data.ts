@@ -135,8 +135,11 @@ export type Work = {
   title: string;
   sector: string;
   city: string;
-  beforeRt: number;
-  afterRt: number;
+  // Possono essere nulli per i lavori inseriti dal CMS senza misure.
+  beforeRt: number | null;
+  afterRt: number | null;
+  beforeDb?: number | null;
+  afterDb?: number | null;
   summary: string;
   body: string;
   example: boolean;
@@ -188,6 +191,8 @@ export type Post = {
   date: string;
   seoTitle: string;
   seoDescription: string;
+  // Stato CMS (solo per le righe lette dal database; i default sono pubblicati).
+  status?: string;
 };
 
 export const POSTS: Post[] = [
@@ -241,7 +246,11 @@ export const POSTS: Post[] = [
   },
 ];
 
-export const FAQS = [
+export type FaqItem = { q: string; a: string; page?: string };
+export type ReviewItem = { author: string; business?: string; text: string; rating: number };
+export type ZoneItem = { slug: string; city: string; text: string };
+
+export const FAQS: FaqItem[] = [
   { q: "Quanto costa il rilievo fonometrico?", a: "100 €. Se poi procedi con i lavori, la cifra viene scalata dal preventivo: in pratica il rilievo non ti costa nulla." },
   { q: "Dovete chiudere il locale per installare i pannelli?", a: "No. Lavoriamo in orari concordati, anche di notte o nei giorni di chiusura, per non farti perdere incassi." },
   { q: "Quanto tempo ci vuole?", a: "Il rilievo dura circa un'ora. La posa dipende dalla sala: spesso bastano una o due notti." },
@@ -250,7 +259,7 @@ export const FAQS = [
   { q: "In quanto tempo mi rispondete?", a: "Entro 1 giorno lavorativo dalla richiesta. Se hai fretta, chiamaci o scrivici su WhatsApp." },
 ];
 
-export const ZONES = [
+export const ZONES: ZoneItem[] = [
   { slug: "catania", city: "Catania", text: "Sopralluoghi e installazioni a Catania e provincia. I casi studio di esempio in questa pagina vanno sostituiti con lavori reali in città." },
   { slug: "acireale", city: "Acireale", text: "Interventi ad Acireale e nei comuni vicini, per ristoranti, bar e uffici." },
   { slug: "taormina", city: "Taormina", text: "Hotel, ristoranti e sale congressi a Taormina: interventi discreti, anche in alta stagione, a fasi." },
@@ -258,7 +267,7 @@ export const ZONES = [
 ];
 
 // Recensioni di ESEMPIO: da sostituire con recensioni reali e verificabili.
-export const REVIEWS = [
+export const REVIEWS: ReviewItem[] = [
   { author: "Titolare di ristorante (esempio)", text: "Dopo l'intervento si parla a voce normale anche a sala piena. I clienti se ne accorgono.", rating: 5 },
   { author: "Gestore di bar (esempio)", text: "Posa di notte, zero giorni chiusi. Il personale a fine turno è meno stanco.", rating: 5 },
   { author: "Responsabile ufficio (esempio)", text: "Le telefonate non disturbano più chi lavora vicino. Concentrazione tornata normale.", rating: 5 },

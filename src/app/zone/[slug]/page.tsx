@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getZone, ZONES } from "@/lib/data";
+import { getZone, getZones } from "@/lib/content";
 import { pageMeta, breadcrumbJsonLd } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 import CtaRilievo from "@/components/CtaRilievo";
 import LeadForm from "@/components/LeadForm";
 
-export function generateStaticParams() {
-  return ZONES.map((z) => ({ slug: z.slug }));
+export const dynamic = "force-dynamic";
+
+export async function generateStaticParams() {
+  const zones = await getZones();
+  return zones.map((z) => ({ slug: z.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const z = getZone((await params).slug);
+  const z = await getZone((await params).slug);
   if (!z) return {};
   return pageMeta({
     title: `Comfort acustico a ${z.city} | Alessio Acustica`,
@@ -21,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
-  const z = getZone((await params).slug);
+  const z = await getZone((await params).slug);
   if (!z) notFound();
   return (
     <>

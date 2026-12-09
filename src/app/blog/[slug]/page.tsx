@@ -1,22 +1,25 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPost, POSTS } from "@/lib/data";
+import { getPost, getPosts } from "@/lib/content";
 import { pageMeta, breadcrumbJsonLd } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 import CtaRilievo from "@/components/CtaRilievo";
 
-export function generateStaticParams() {
-  return POSTS.map((p) => ({ slug: p.slug }));
+export const dynamic = "force-dynamic";
+
+export async function generateStaticParams() {
+  const posts = await getPosts();
+  return posts.map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const p = getPost((await params).slug);
+  const p = await getPost((await params).slug);
   if (!p) return {};
   return pageMeta({ title: p.seoTitle, description: p.seoDescription, path: `/blog/${p.slug}` });
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
-  const p = getPost((await params).slug);
+  const p = await getPost((await params).slug);
   if (!p) notFound();
   return (
     <>

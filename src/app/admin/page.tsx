@@ -1,6 +1,6 @@
 import { requireSession } from "@/lib/admin-guard";
 import { getPrisma } from "@/lib/prisma";
-import { POSTS, WORKS, FAQS, ZONES } from "@/lib/data";
+import { getWorks, getPosts, getFaqs, getZones } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +17,12 @@ export default async function AdminDashboard() {
       leadsTotal = 0;
     }
   }
+  const [works, posts, faqs, zones] = await Promise.all([
+    getWorks(),
+    getPosts(),
+    getFaqs(),
+    getZones(),
+  ]);
   return (
     <div>
       <h1 className="font-display text-3xl font-bold text-salvia-900">Dashboard</h1>
@@ -31,8 +37,8 @@ export default async function AdminDashboard() {
         {[
           { label: "Richieste totali", value: String(leadsTotal) },
           { label: "Richieste nuove", value: String(leadsNew) },
-          { label: "Articoli del blog", value: String(POSTS.length) },
-          { label: "Lavori pubblicati", value: String(WORKS.length) },
+          { label: "Articoli del blog", value: String(posts.length) },
+          { label: "Lavori pubblicati", value: String(works.length) },
         ].map((c) => (
           <div key={c.label} className="rounded-xl border border-feltro-200 bg-white p-5">
             <p className="text-sm text-feltro-600">{c.label}</p>
@@ -47,7 +53,7 @@ export default async function AdminDashboard() {
             <li>Controlla le <a className="font-semibold text-salvia-700 underline" href="/admin/richieste">richieste dal form</a> e aggiorna lo stato.</li>
             <li>Sostituisci i casi studio di esempio in <a className="font-semibold text-salvia-700 underline" href="/admin/lavori">Lavori</a> con lavori reali.</li>
             <li>Scrivi un articolo con gli <a className="font-semibold text-salvia-700 underline" href="/admin/ai">Strumenti AI</a> (sempre come bozza).</li>
-            <li>Verifica FAQ ({FAQS.length}), recensioni e zone ({ZONES.length}) in <a className="font-semibold text-salvia-700 underline" href="/admin/faq">FAQ e zone</a>.</li>
+            <li>Verifica FAQ ({faqs.length}), recensioni e zone ({zones.length}) in <a className="font-semibold text-salvia-700 underline" href="/admin/faq">FAQ e zone</a>.</li>
           </ul>
         </section>
         <section className="rounded-xl border border-feltro-200 bg-white p-5">
