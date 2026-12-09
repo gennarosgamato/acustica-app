@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-feltro-50 text-feltro-900 font-sans antialiased;
+}
+
+::selection {
+  background: #c6d4ba;
+  color: #263322;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #4a653e;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.prose p {
+  @apply mb-4 leading-relaxed;
+}
+.prose h2 {
+  @apply font-display text-2xl font-bold text-salvia-900 mt-8 mb-3;
+}
+.prose h3 {
+  @apply font-display text-xl font-bold text-salvia-900 mt-6 mb-2;
+}
+.prose ul {
+  @apply mb-4 list-disc pl-6 space-y-1;
+}

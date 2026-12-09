@@ -1,0 +1,21 @@
+# Postgres locale per lo sviluppo. Avvio: docker compose up -d
+# Poi: npx prisma db push && npm run prisma:seed
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: acustica
+      POSTGRES_PASSWORD: acustica
+      POSTGRES_DB: acustica
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U acustica"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:

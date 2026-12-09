@@ -1,0 +1,75 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getSession } from "@/lib/auth";
+import { getPrisma } from "@/lib/prisma";
+
+export const dynamic = "force-dynamic";
+
+// Elenco richieste con filtri e ricerca; export CSV con ?format=csv
+export async function GET(req: NextRequest) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Accesso negato." }, { status: 403 });
+  const { searchParams } = new URL(req.url);
+  const status = searchParams.get("status") ?? undefined;
+  const q = searchParams.get("q") ?? "";
+  const format = searchParams.get("format");
+  const prisma = getPrisma();
+  let leads: Array<Record<string, unknown>> = [];
+  if (prisma) {
+    try {
+      const rows = await prisma.lead.findMany({
+        where: {
+          ...(status ? { status: status as never } : {}),
+          ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { email: { contains: q, mode: "insensitive" } }, { phone: { contains: q } }] } : {}),
+        },
+        orderBy: { createdAt: "desc" },
+        take: 500,
+      });
+      leads = rows as unknown as Array<Record<string, unknown>>;
+    } catch {
+      leads = [];
+    }
+  } else {
+    try {
+      const fs = await import("fs/promises");
+      const path = await import("path");
+      const raw = await fs.readFile(path.join(process.cwd(), "data", "leads-fallback.json"), "utf8");
+      leads = JSON.parse(raw) as Array<Record<string, unknown>>;
+      if (status) leads = leads.filter((l) => l.status === status);
+      if (q) leads = leads.filter((l) => String(l.name ?? "").toLowerCase().includes(q.toLowerCase()));
+    } catch {
+      leads = [];
+    }
+  }
+  if (format === "csv") {
+    const header = "data;nome;telefono;email;tipo_locale;mq;problema;pagina;stato\n";
+    const rows = leads
+      .map((l) =>
+        [l.createdAt, l.name, l.phone, l.email, l.venueType, l.sqm ?? "", (l.problem ?? "").toString().replace(/;/g, ","), l.sourcePage ?? "", l.status ?? "NUOVA"]
+          .map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`)
+          .join(";")
+      )
+      .join("\n");
+    return new Response(header + rows, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=richieste.csv" } });
+  }
+  return NextResponse.json({ leads, db: Boolean(prisma) });
+}
+
+// Aggiorna stato / note di una richiesta
+export async function PATCH(req: NextRequest) {
+  const session = await getSession();
+  if (!session || session.role === "REDATTORE") {
+    return NextResponse.json({ error: "Accesso negato." }, { status: 403 });
+  }
+  const { id, status, notes } = (await req.json().catch(() => ({}))) as { id?: string; status?: string; notes?: string };
+  if (!id) return NextResponse.json({ error: "ID mancante." }, { status: 400 });
+  const prisma = getPrisma();
+  if (prisma) {
+    try {
+      const updated = await prisma.lead.update({ where: { id }, data: { ...(status ? { status: status as never } : {}), ...(notes !== undefined ? { notes } : {}) } });
+      return NextResponse.json({ ok: true, lead: updated });
+    } catch {
+      return NextResponse.json({ error: "Richiesta non trovata." }, { status: 404 });
+    }
+  }
+  return NextResponse.json({ error: "Database non configurato: impossibile aggiornare lo stato." }, { status: 503 });
+}

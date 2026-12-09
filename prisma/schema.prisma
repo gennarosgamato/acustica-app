@@ -1,0 +1,190 @@
+// Alessio Acustica — schema dati (PostgreSQL, Prisma)
+// Modello dati del CMS: pagine, landing, blog, lavori, FAQ, recensioni, zone,
+// richieste dal form e storico versioni. Il contenuto pubblico di default
+// vive anche in src/lib/data.ts come fallback quando il DB non è raggiungibile.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  AMMINISTRATORE
+  REDATTORE
+  COMMERCIALE
+}
+
+enum LeadStatus {
+  NUOVA
+  CONTATTATO
+  SOPRALLUOGO_FISSATO
+  PREVENTIVO_INVIATO
+  ACQUISITA
+  PERSA
+}
+
+enum PostStatus {
+  BOZZA
+  PROGRAMMATO
+  PUBBLICATO
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String // hash bcrypt
+  role      Role     @default(REDATTORE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  posts     Post[]
+  revisions Revision[]
+}
+
+model BusinessSettings {
+  id          String   @id @default(cuid())
+  phone       String   @default("+39 333 000 0000")
+  whatsapp    String   @default("393330000000")
+  email       String   @default("info@alessioacustica.it")
+  address     String   @default("Da definire — zona servita")
+  hours       String   @default("Lun–Ven 9:00–18:00")
+  facebook    String?
+  instagram   String?
+  linkedin    String?
+  siteName    String   @default("Alessio Acustica")
+  siteUrl     String   @default("https://www.alessioacustica.it")
+  googleBusinessUrl String?
+  updatedAt   DateTime @updatedAt
+}
+
+model Page {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  seoTitle    String?
+  seoDescription String?
+  ogImage     String?
+  content     Json? // sezioni componibili: [{type, ...}]
+  published   Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+  revisions   Revision[]
+}
+
+model Landing {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  seoTitle    String?
+  seoDescription String?
+  sections    Json // [{type: hero|vantaggi|metodo|prima-dopo|galleria|recensioni|offerta|faq|form, ...}]
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  revisions   Revision[]
+}
+
+model Category {
+  id    String @id @default(cuid())
+  name  String @unique
+  slug  String @unique
+  posts Post[]
+}
+
+model Post {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  title       String
+  excerpt     String?
+  body        String
+  seoTitle    String?
+  seoDescription String?
+  status      PostStatus @default(BOZZA)
+  publishAt   DateTime?
+  authorId    String?
+  author      User?      @relation(fields: [authorId], references: [id])
+  categoryId  String?
+  category    Category?  @relation(fields: [categoryId], references: [id])
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  revisions   Revision[]
+}
+
+model Work {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  sector      String
+  city        String
+  beforeDb    Float? // dB / riverbero prima (esempio)
+  afterDb     Float? // dopo (esempio)
+  beforeRt    Float? // tempo di riverbero prima (s)
+  afterRt     Float? // dopo (s)
+  summary     String?
+  body        String?
+  published   Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Faq {
+  id       String  @id @default(cuid())
+  question String
+  answer   String
+  page     String  @default("generale") // pagina a cui appartiene
+  order    Int     @default(0)
+}
+
+model Review {
+  id        String  @id @default(cuid())
+  author    String
+  business  String?
+  text      String
+  rating    Int     @default(5)
+  published Boolean @default(true)
+  order     Int     @default(0)
+  createdAt DateTime @default(now())
+}
+
+model Zone {
+  id        String  @id @default(cuid())
+  city      String
+  slug      String  @unique
+  region    String?
+  text      String?
+  order     Int     @default(0)
+  published Boolean @default(true)
+}
+
+model Lead {
+  id            String     @id @default(cuid())
+  name          String
+  phone         String
+  email         String
+  venueType     String
+  sqm           String?
+  problem       String?
+  sourcePage    String?
+  status        LeadStatus @default(NUOVA)
+  notes         String?
+  attachmentName String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+model Revision {
+  id        String   @id @default(cuid())
+  entity    String // Page | Landing | Post
+  entityId  String
+  snapshot  Json
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id])
+  createdAt DateTime @default(now())
+  page      Page?    @relation(fields: [entityId], references: [id])
+  landing   Landing? @relation(fields: [entityId], references: [id])
+  post      Post?    @relation(fields: [entityId], references: [id])
+}
