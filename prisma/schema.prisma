@@ -169,6 +169,7 @@ model Lead {
   status        LeadStatus @default(NUOVA)
   notes         String?
   attachmentName String?
+  attachmentUrl String? // URL privato Vercel Blob (store "acustica-allegati"); download solo via /api/admin/leads/[id]/attachment
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
 }

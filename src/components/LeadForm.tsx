@@ -13,20 +13,10 @@ export default function LeadForm({ sourcePage }: { sourcePage: string }) {
     setStatus("sending");
     setError("");
     const form = new FormData(e.currentTarget);
+    form.set("sourcePage", sourcePage);
     const res = await fetch("/api/leads", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: form.get("name"),
-        phone: form.get("phone"),
-        email: form.get("email"),
-        venueType: form.get("venueType"),
-        sqm: form.get("sqm"),
-        problem: form.get("problem"),
-        website: form.get("website"), // honeypot anti-spam
-        sourcePage,
-        attachmentName: (form.get("attachment") as File)?.name || undefined,
-      }),
+      body: form, // multipart/form-data con il file reale allegato
     });
     if (res.ok) {
       setStatus("ok");

@@ -48,7 +48,9 @@ Pannello: http://localhost:3000/admin
 
 Vedi `.env.example`. Obbligatorie: `DATABASE_URL`, `ADMIN_SECRET`, `NEXT_PUBLIC_SITE_URL`.
 Facoltative: `OPENAI_API_KEY` o `ANTHROPIC_API_KEY` (strumenti AI), `NEXT_PUBLIC_PHONE`,
-`NEXT_PUBLIC_WHATSAPP`, `NEXT_PUBLIC_EMAIL`, `NOTIFY_EMAIL`.
+`NEXT_PUBLIC_WHATSAPP`, `NEXT_PUBLIC_EMAIL`, `RESEND_API_KEY` + `NOTIFY_EMAIL` (+ `NOTIFY_FROM`)
+per le notifiche email delle nuove richieste. `BLOB_READ_WRITE_TOKEN` viene impostato
+automaticamente da Vercel quando lo store Blob "acustica-allegati" è collegato al progetto.
 
 Senza `DATABASE_URL` il sito funziona comunque con i contenuti di default
 (`src/lib/data.ts`) e le richieste del form vengono salvate in `data/leads-fallback.json`
@@ -66,9 +68,9 @@ src/app/            pagine pubbliche (home, problema, riverbero, metodo, rilievo
   blog/[slug]       articoli
   admin/            pannello: dashboard, pagine/landing, blog, lavori,
                     FAQ/recensioni/zone, richieste, strumenti AI, impostazioni
-  api/leads         salvataggio richieste (honeypot + rate limit, niente CAPTCHA)
+  api/leads         salvataggio richieste (honeypot + rate limit, niente CAPTCHA) + upload allegati su Blob
   api/ai/*          genera articolo, analizza pagina, report mensile
-  api/admin/*       gestione richieste (filtri, CSV) e contenuti (con Revision)
+  api/admin/*       gestione richieste (filtri, CSV, Excel, download allegati) e contenuti (con Revision)
   sitemap.ts robots.ts  SEO tecnica
 src/components/     Header, Footer, StickyBar (Chiama/WhatsApp/Rilievo),
                     CookieBanner, LeadForm, Logo (SVG "A · Onda smorzata")
@@ -94,7 +96,9 @@ prisma/             schema.prisma, seed.ts
 - **FAQ, recensioni, zone**: aggiungi, modifica, riordina. Le recensioni devono
   essere reali e verificabili: quelle presenti ora sono esempi.
 - **Richieste**: stati Nuova / Contattato / Sopralluogo fissato / Preventivo
-  inviato / Acquisita / Persa, note interne, ricerca, filtri, export CSV.
+  inviato / Acquisita / Persa, note interne, ricerca, filtri, export CSV o Excel (.xlsx),
+  allegati scaricabili dal pannello. Ogni nuova richiesta invia anche un'email di notifica
+  quando Resend è configurato (vedi sotto).
   Statistiche semplici per pagina di provenienza nel report mensile.
 - **Strumenti AI**: crea articolo da argomento + parola chiave; analizza pagina
   (miglioramenti in ordine di priorità, applicabili come bozza); report mensile
@@ -113,6 +117,27 @@ prisma/             schema.prisma, seed.ts
 - Anti-spam senza CAPTCHA a immagini: campo honeypot + rate limiting per IP.
 - Target: Lighthouse ≥ 95 (Performance, Accessibilità, Best Practices, SEO);
   da verificare con `npx lighthouse` dopo il deploy con contenuti e foto reali.
+
+## Notifiche email (Resend) e allegati (Vercel Blob)
+
+- **Notifiche nuove richieste**: ogni richiesta salvata invia un'email a `NOTIFY_EMAIL`
+  (uno o più indirizzi separati da virgola) con mittente `NOTIFY_FROM`, oggetto
+  "Nuova richiesta: <nome> — <tipo locale>" e tutti i dati, più il link al pannello.
+  L'invio è non bloccante (dopo la risposta) e non fa mai fallire il salvataggio.
+  Setup: account gratuito su https://resend.com → crea una API key → su Vercel
+  imposta `RESEND_API_KEY` e `NOTIFY_EMAIL` (Production + Preview). Senza queste
+  variabili le richieste si salvano comunque e la notifica viene saltata (log).
+  Per usare un mittente con il dominio definitivo serve un dominio verificato su
+  Resend; il mittente di default `onboarding@resend.dev` funziona solo per test.
+- **Allegati**: planimetrie e foto del form (solo immagini e PDF, max 10 MB) vengono
+  caricati sullo store Vercel Blob privato "acustica-allegati" (regione Francoforte,
+  piano gratuito: 1 GB storage, 10 GB transfer) in `allegati/<id-richiesta>/<file>`
+  e salvati nel lead come `attachmentUrl` + `attachmentName`. Lo store è privato:
+  nessun URL pubblico; il download passa da `/api/admin/leads/[id]/attachment`,
+  solo per amministratore e commerciale. Se il Blob non è configurato, la richiesta
+  si salva comunque senza allegato (log di avviso).
+- **Export**: dalla pagina Richieste, "Esporta CSV" o "Esporta Excel" (vero file
+  `.xlsx` con intestazioni in grassetto e date in formato italiano).
 
 ## Deploy (Vercel + Neon, consigliato)
 
