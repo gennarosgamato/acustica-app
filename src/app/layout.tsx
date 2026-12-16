@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -12,8 +12,13 @@ import "./globals.css";
 const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
+export const viewport: Viewport = {
+  themeColor: "#2f4029",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
+  appleWebApp: { capable: true, title: "Acustica", statusBarStyle: "default" },
   title: { default: `${SITE.name} — Comfort acustico per ristoranti, bar, uffici e hotel`, template: `%s | ${SITE.name}` },
   description:
     "Miglioriamo il comfort acustico di ristoranti, bar, uffici e hotel: rilievo fonometrico a 100 €, pannelli fonoassorbenti su misura, posa senza chiudere il locale.",
